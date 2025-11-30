@@ -125,6 +125,8 @@ import { getModelProvider } from "../utils/model";
 import { RealtimeChat } from "@/app/components/realtime-chat";
 import clsx from "clsx";
 import { getAvailableClientsCount, isMcpEnabled } from "../mcp/actions";
+import { useArtifactsStore } from "../store/artifacts";
+import Preview from "./artifacts/preview";
 
 const localStorage = safeLocalStorage();
 
@@ -988,6 +990,7 @@ export function ShortcutKeyModal(props: { onClose: () => void }) {
 
 function _Chat() {
   type RenderMessage = ChatMessage & { preview?: boolean };
+  const { isOpen } = useArtifactsStore();
 
   const chatStore = useChatStore();
   const session = chatStore.currentSession();
@@ -1768,8 +1771,8 @@ function _Chat() {
             setShowModal={setShowPromptModal}
           />
         </div>
-        <div className={styles["chat-main"]}>
-          <div className={styles["chat-body-container"]}>
+        <div className={clsx(styles["chat-main"], { [styles["chat-main-with-preview"]]: isOpen && !isMobileScreen })}>
+          <div className={clsx(styles["chat-body-container"], { [styles["chat-body-container-with-preview"]]: isOpen && !isMobileScreen })}>
             <div
               className={styles["chat-body"]}
               ref={scrollRef}
@@ -2144,6 +2147,15 @@ function _Chat() {
             )}
           </div>
         </div>
+        {/* 预览面板 */}
+        {isOpen && (
+          <div className={clsx(styles["chat-preview-panel"], {
+            [styles["mobile"]]: isMobileScreen,
+            [styles["chat-preview-panel-desktop"]]: !isMobileScreen,
+          })}>
+            <Preview />
+          </div>
+        )}
       </div>
       {showExport && (
         <ExportMessageModal onClose={() => setShowExport(false)} />

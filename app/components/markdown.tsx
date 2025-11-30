@@ -21,8 +21,8 @@ import {
 } from "./artifacts";
 import { useChatStore } from "../store";
 import { IconButton } from "./button";
-
 import { useAppConfig } from "../store/config";
+import { useArtifactsStore } from "../store/artifacts";
 import clsx from "clsx";
 
 export function Mermaid(props: { code: string }) {
@@ -76,9 +76,11 @@ export function PreCode(props: { children: any }) {
   const previewRef = useRef<HTMLPreviewHandler>(null);
   const [mermaidCode, setMermaidCode] = useState("");
   const [htmlCode, setHtmlCode] = useState("");
+  const [reactCode, setReactCode] = useState("");
   const { height } = useWindowSize();
   const chatStore = useChatStore();
   const session = chatStore.currentSession();
+  const { open } = useArtifactsStore();
 
   const renderArtifacts = useDebouncedCallback(() => {
     if (!ref.current) return;
@@ -86,6 +88,8 @@ export function PreCode(props: { children: any }) {
     if (mermaidDom) {
       setMermaidCode((mermaidDom as HTMLElement).innerText);
     }
+    
+    // 检测HTML/SVG代码
     const htmlDom = ref.current.querySelector("code.language-html");
     const refText = ref.current.querySelector("code")?.innerText;
     if (htmlDom) {
@@ -97,11 +101,26 @@ export function PreCode(props: { children: any }) {
     ) {
       setHtmlCode(refText);
     }
+    
+    // 检测React代码
+    const reactDom = ref.current.querySelector("code.language-react");
+    if (reactDom) {
+      setReactCode((reactDom as HTMLElement).innerText);
+    }
   }, 600);
 
   const config = useAppConfig();
-  const enableArtifacts =
+  const enableArtifacts = 
     session.mask?.enableArtifacts !== false && config.enableArtifacts;
+  
+  // 处理预览按钮点击
+  const handlePreviewClick = () => {
+    if (reactCode) {
+      open(reactCode, 'react');
+    } else if (htmlCode) {
+      open(htmlCode, 'html');
+    }
+  };
 
   //Wrap the paragraph for plain-text
   useEffect(() => {
@@ -143,6 +162,16 @@ export function PreCode(props: { children: any }) {
             }
           }}
         ></span>
+        {/* 预览按钮 */}
+        {((htmlCode || reactCode) && enableArtifacts) && (
+          <span
+            className="preview-code-button"
+            onClick={handlePreviewClick}
+            style={{ position: 'absolute', top: '10px', right: '50px', cursor: 'pointer', padding: '5px 10px', backgroundColor: '#0070f3', color: 'white', borderRadius: '4px', fontSize: '12px' }}
+          >
+            👁️ 预览
+          </span>
+        )}
         {props.children}
       </pre>
       {mermaidCode.length > 0 && (

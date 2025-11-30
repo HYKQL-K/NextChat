@@ -751,3 +751,29 @@
     }
   }
 }
+
+.chat-main-with-preview {
+  .chat-body-container-with-preview {
+    width: 50%;
+    border-right: var(--border-in-light);
+  }
+  .chat-preview-panel-desktop {
+    width: 50%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+}
+
+.chat-preview-panel {
+  position: absolute;
+  inset: 0;
+  background: var(--white);
+  overflow: hidden;
+  z-index: 10;
+  transform: translateX(100%);
+  transition: all ease 0.3s;
+  &.mobile {
+    transform: translateX(0);
+  }
+}
