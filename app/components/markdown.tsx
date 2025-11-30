@@ -19,7 +19,7 @@ import {
   HTMLPreview,
   HTMLPreviewHandler,
 } from "./artifacts";
-import { useChatStore } from "../store";
+import { useChatStore, useArtifactsStore } from "../store";
 import { IconButton } from "./button";
 
 import { useAppConfig } from "../store/config";
@@ -76,8 +76,11 @@ export function PreCode(props: { children: any }) {
   const previewRef = useRef<HTMLPreviewHandler>(null);
   const [mermaidCode, setMermaidCode] = useState("");
   const [htmlCode, setHtmlCode] = useState("");
+  const [codeLanguage, setCodeLanguage] = useState("");
+  const [codeContent, setCodeContent] = useState("");
   const { height } = useWindowSize();
   const chatStore = useChatStore();
+  const artifactsStore = useArtifactsStore();
   const session = chatStore.currentSession();
 
   const renderArtifacts = useDebouncedCallback(() => {
@@ -86,16 +89,29 @@ export function PreCode(props: { children: any }) {
     if (mermaidDom) {
       setMermaidCode((mermaidDom as HTMLElement).innerText);
     }
-    const htmlDom = ref.current.querySelector("code.language-html");
-    const refText = ref.current.querySelector("code")?.innerText;
-    if (htmlDom) {
-      setHtmlCode((htmlDom as HTMLElement).innerText);
-    } else if (
-      refText?.startsWith("<!DOCTYPE") ||
-      refText?.startsWith("<svg") ||
-      refText?.startsWith("<?xml")
-    ) {
-      setHtmlCode(refText);
+    
+    const codeElement = ref.current.querySelector("code");
+    if (codeElement) {
+      const content = codeElement.innerText;
+      setCodeContent(content);
+      
+      // Determine language
+      let language = "";
+      const className = codeElement.className;
+      const match = className.match(/language-(\w+)/);
+      if (match) {
+        language = match[1].toLowerCase();
+      } else if (content.startsWith("<!DOCTYPE")) {
+        language = "html";
+      } else if (content.startsWith("<svg")) {
+        language = "svg";
+      }
+      setCodeLanguage(language);
+      
+      // Set HTML code for existing preview
+      if (language === "html" || content.startsWith("<!DOCTYPE") || content.startsWith("<svg") || content.startsWith("<?xml")) {
+        setHtmlCode(content);
+      }
     }
   }, 600);
 
@@ -143,6 +159,36 @@ export function PreCode(props: { children: any }) {
             }
           }}
         ></span>
+        {/* Preview button for HTML/SVG/React code blocks */}
+        {(codeLanguage === "html" || codeLanguage === "svg" || 
+          codeLanguage.includes("react") || codeLanguage.includes("jsx") || 
+          codeLanguage.includes("tsx") || codeContent.startsWith("<!DOCTYPE") || 
+          codeContent.startsWith("<svg")) && (
+          <span
+            className="preview-code-button"
+            style={{
+              position: "absolute",
+              top: "10px",
+              right: "40px",
+              cursor: "pointer",
+              background: "#0070f3",
+              color: "white",
+              padding: "4px 8px",
+              borderRadius: "4px",
+              fontSize: "12px",
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+            }}
+            onClick={() => {
+              if (codeContent) {
+                artifactsStore.open(codeContent, codeLanguage);
+              }
+            }}
+          >
+            👁️ 预览
+          </span>
+        )}
         {props.children}
       </pre>
       {mermaidCode.length > 0 && (

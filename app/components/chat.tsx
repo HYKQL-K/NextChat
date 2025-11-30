@@ -125,6 +125,8 @@ import { getModelProvider } from "../utils/model";
 import { RealtimeChat } from "@/app/components/realtime-chat";
 import clsx from "clsx";
 import { getAvailableClientsCount, isMcpEnabled } from "../mcp/actions";
+import { Preview } from "./artifacts/preview";
+import { useArtifactsStore } from "../store";
 
 const localStorage = safeLocalStorage();
 
@@ -1678,10 +1680,13 @@ function _Chat() {
   }, [messages, chatStore, navigate, session]);
 
   const [showChatSidePanel, setShowChatSidePanel] = useState(false);
+  const artifactsStore = useArtifactsStore();
+  const { isOpen } = artifactsStore;
+  const isMobile = useMobileScreen();
 
   return (
     <>
-      <div className={styles.chat} key={session.id}>
+      <div className={clsx(styles.chat, { [styles["chat-with-preview"]]: isOpen && !isMobile })} key={session.id}>
         <div className="window-header" data-tauri-drag-region>
           {isMobileScreen && (
             <div className="window-actions">
@@ -1769,7 +1774,7 @@ function _Chat() {
           />
         </div>
         <div className={styles["chat-main"]}>
-          <div className={styles["chat-body-container"]}>
+          <div className={clsx(styles["chat-body-container"], { [styles["chat-body-container-preview"]]: isOpen && !isMobile })}>
             <div
               className={styles["chat-body"]}
               ref={scrollRef}
@@ -2145,6 +2150,7 @@ function _Chat() {
           </div>
         </div>
       </div>
+      <Preview />
       {showExport && (
         <ExportMessageModal onClose={() => setShowExport(false)} />
       )}

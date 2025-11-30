@@ -1,5 +1,45 @@
 @import "../styles/animation.scss";
 
+/* 代码预览相关样式 */
+.chat-with-preview {
+  position: relative;
+  overflow: hidden;
+}
+
+.chat-body-container-preview {
+  width: 50% !important;
+  transition: width 0.3s ease;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .chat-with-preview {
+    /* 移动端不需要调整宽度，因为预览是全屏覆盖 */
+  }
+  
+  .chat-body-container-preview {
+    width: 100% !important;
+  }
+}
+
+/* 预览按钮样式 */
+.preview-code-button {
+  z-index: 10;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.preview-code-button:hover {
+  background-color: #0056b3;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 112, 243, 0.3);
+}
+
+/* 确保复制按钮位置正确 */
+.copy-code-button {
+  z-index: 5;
+}
+
 .attach-images {
   position: absolute;
   left: 30px;
