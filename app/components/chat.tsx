@@ -62,6 +62,8 @@ import {
   usePluginStore,
 } from "../store";
 
+import { useArtifactsStore } from "../store/artifacts";
+
 import {
   autoGrowTextArea,
   copyToClipboard,
@@ -88,6 +90,7 @@ import Locale from "../locales";
 
 import { IconButton } from "./button";
 import styles from "./chat.module.scss";
+import Preview from "./artifacts/preview";
 
 import {
   List,
@@ -1678,6 +1681,9 @@ function _Chat() {
   }, [messages, chatStore, navigate, session]);
 
   const [showChatSidePanel, setShowChatSidePanel] = useState(false);
+  
+  // 获取artifacts状态
+  const { isOpen, codeContent, viewMode } = useArtifactsStore();
 
   return (
     <>
@@ -2126,6 +2132,14 @@ function _Chat() {
               </label>
             </div>
           </div>
+          
+          {/* 预览面板 */}
+          {isOpen && (
+            <div className={styles["preview-panel"]}>
+              <Preview />
+            </div>
+          )}
+          
           <div
             className={clsx(styles["chat-side-panel"], {
               [styles["mobile"]]: isMobileScreen,

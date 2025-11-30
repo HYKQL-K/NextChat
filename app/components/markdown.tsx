@@ -19,7 +19,7 @@ import {
   HTMLPreview,
   HTMLPreviewHandler,
 } from "./artifacts";
-import { useChatStore } from "../store";
+import { useChatStore, useArtifactsStore } from "../store";
 import { IconButton } from "./button";
 
 import { useAppConfig } from "../store/config";
@@ -76,9 +76,11 @@ export function PreCode(props: { children: any }) {
   const previewRef = useRef<HTMLPreviewHandler>(null);
   const [mermaidCode, setMermaidCode] = useState("");
   const [htmlCode, setHtmlCode] = useState("");
+  const [codeLanguage, setCodeLanguage] = useState("");
   const { height } = useWindowSize();
   const chatStore = useChatStore();
   const session = chatStore.currentSession();
+  const { open } = useArtifactsStore();
 
   const renderArtifacts = useDebouncedCallback(() => {
     if (!ref.current) return;
@@ -86,10 +88,28 @@ export function PreCode(props: { children: any }) {
     if (mermaidDom) {
       setMermaidCode((mermaidDom as HTMLElement).innerText);
     }
+    
+    // 检测代码语言
+    const codeElement = ref.current.querySelector("code");
+    const languageClass = codeElement?.className.match(/language-(\w+)/);
+    const language = languageClass ? languageClass[1] : "";
+    setCodeLanguage(language);
+    
+    // 检测 HTML/SVG/React 代码
     const htmlDom = ref.current.querySelector("code.language-html");
-    const refText = ref.current.querySelector("code")?.innerText;
+    const svgDom = ref.current.querySelector("code.language-svg");
+    const reactDom = ref.current.querySelector("code.language-jsx");
+    const tsxDom = ref.current.querySelector("code.language-tsx");
+    const refText = codeElement?.innerText;
+    
     if (htmlDom) {
       setHtmlCode((htmlDom as HTMLElement).innerText);
+    } else if (svgDom) {
+      setHtmlCode((svgDom as HTMLElement).innerText);
+    } else if (reactDom || tsxDom) {
+      // 对于 React 代码，暂时获取原始代码
+      const code = reactDom ? (reactDom as HTMLElement).innerText : (tsxDom as HTMLElement).innerText;
+      setHtmlCode(code);
     } else if (
       refText?.startsWith("<!DOCTYPE") ||
       refText?.startsWith("<svg") ||
@@ -102,6 +122,25 @@ export function PreCode(props: { children: any }) {
   const config = useAppConfig();
   const enableArtifacts =
     session.mask?.enableArtifacts !== false && config.enableArtifacts;
+
+  // 判断是否显示预览按钮
+  const shouldShowPreviewButton = () => {
+    return enableArtifacts && (
+      codeLanguage === "html" || 
+      codeLanguage === "svg" || 
+      codeLanguage === "jsx" || 
+      codeLanguage === "tsx" ||
+      htmlCode.length > 0
+    );
+  };
+
+  // 处理预览按钮点击
+  const handlePreviewClick = () => {
+    console.log("Preview button clicked", htmlCode);
+    if (htmlCode) {
+      open(htmlCode);
+    }
+  };
 
   //Wrap the paragraph for plain-text
   useEffect(() => {
@@ -143,6 +182,15 @@ export function PreCode(props: { children: any }) {
             }
           }}
         ></span>
+        {shouldShowPreviewButton() && (
+          <span
+            className="preview-code-button"
+            onClick={handlePreviewClick}
+            title="预览代码"
+          >
+            👁️ 预览
+          </span>
+        )}
         {props.children}
       </pre>
       {mermaidCode.length > 0 && (
